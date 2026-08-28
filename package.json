@@ -1,0 +1,59 @@
+{
+  "name": "dsh-tailscale-bridge",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness (DSH) host plugin: unlock the privileged /api plane (model config, settings, credentials) when serving over Tailscale. Runs a tiny in-process Host-canonicalizing reverse proxy in front of the webServer, so the loopback-only trust fence passes for tailnet-hosted requests without touching any DSH file.",
+  "keywords": [
+    "deepseek",
+    "harness",
+    "dsh",
+    "dsh-plugin",
+    "tailscale",
+    "tailnet",
+    "proxy",
+    "reverse-proxy",
+    "host-rewrite",
+    "remote",
+    "vps"
+  ],
+  "author": "dwb-ajay",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dwb-ajay/dsh-tailscale-bridge.git"
+  },
+  "homepage": "https://github.com/dwb-ajay/dsh-tailscale-bridge#readme",
+  "bugs": {
+    "url": "https://github.com/dwb-ajay/dsh-tailscale-bridge/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./proxy": { "default": "./lib/proxy.js" },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/*.js",
+    "cordis.patch.yml",
+    "scripts",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1",
+    "@deepseek-ai/schemastery": "^3.18.0"
+  }
+}

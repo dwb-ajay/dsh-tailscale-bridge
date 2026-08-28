@@ -1,0 +1,7 @@
+# dsh-tailscale-bridge bundle patch: load the host half (the bridge/supervisor).
+# The bridge does NOT replace the built-in webServer route; it orchestrates the
+# in-process Host-rewrite proxy (lib/proxy.js) that sits in front of the DSH
+# webServer so the loopback-only privileged fence passes for tailnet traffic.
+- insert:
+    - id: tailscale-bridge
+      name: dsh-tailscale-bridge
