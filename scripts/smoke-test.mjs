@@ -27,7 +27,7 @@ import { createCanonicalProxy } from "../lib/proxy.js";
  * sees exactly what a browser (via tailscale serve) would send — node:http
  * does not let you spoof Host through fetch(), so we build the request by hand.
  */
-function rawGet(port, hostHeader, path) {
+function rawGet(port, hostHeader, path, extraHeaders = {}) {
   return new Promise((resolve, reject) => {
     const req = httpRequest(
       {
@@ -35,7 +35,7 @@ function rawGet(port, hostHeader, path) {
         port,
         method: "GET",
         path,
-        headers: { host: hostHeader, "sec-fetch-site": "same-origin" },
+        headers: { host: hostHeader, ...extraHeaders },
       },
       (res) => {
         let body = "";
@@ -89,14 +89,34 @@ function rawUpgrade(port, hostHeader, path) {
 }
 
 async function main() {
-  // 1. Stub "DSH" server reproducing the privileged fence.
+  // 1. Stub "DSH" server reproducing the real fence:
+  //    loopback Host, Origin.host === Host.host, no sec-fetch-site: cross-site.
   const stub = createServer((req, res) => {
     const host = req.headers.host ?? "";
     const hostname = host.split(":")[0].replace(/^\[/u, "").replace(/\]$/u, "");
     if (!loopbackHostname(hostname)) {
       res.writeHead(403);
-      res.end("forbidden");
+      res.end("forbidden-host");
       return;
+    }
+    if (req.headers["sec-fetch-site"] === "cross-site") {
+      res.writeHead(403);
+      res.end("forbidden-site");
+      return;
+    }
+    const origin = req.headers.origin;
+    if (typeof origin === "string" && origin !== "") {
+      try {
+        if (new URL(origin).host !== host) {
+          res.writeHead(403);
+          res.end("forbidden-origin");
+          return;
+        }
+      } catch {
+        res.writeHead(403);
+        res.end("forbidden-origin");
+        return;
+      }
     }
     res.writeHead(200, { "content-type": "text/plain" });
     res.end("ok");
@@ -121,8 +141,12 @@ async function main() {
   const direct = await rawGet(stubPort, "vibe.tail595077.ts.net", "/api/settings.describe");
   const directStatus = direct.status;
 
-  // 4. Same request through the BRIDGE (must be rewritten -> 200).
-  const bridged = await rawGet(bridgePort, "vibe.tail595077.ts.net", "/api/settings.describe");
+  // 4. Same request through the BRIDGE, with the headers a browser actually
+  //    sends over https://vibe...ts.net (Origin + cross-site fetch metadata).
+  const bridged = await rawGet(bridgePort, "vibe.tail595077.ts.net", "/api/settings.describe", {
+    origin: "https://vibe.tail595077.ts.net",
+    "sec-fetch-site": "cross-site",
+  });
   const bridgedStatus = bridged.status;
   const bridgedText = bridged.body;
 
