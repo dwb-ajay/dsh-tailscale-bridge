@@ -1,6 +1,6 @@
 {
   "name": "dsh-tailscale-bridge",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "DeepSeek Harness (DSH) host plugin: unlock the privileged /api plane (model config, settings, credentials) when serving over Tailscale. Runs a tiny in-process Host-canonicalizing reverse proxy in front of the webServer, so the loopback-only trust fence passes for tailnet-hosted requests without touching any DSH file.",
   "keywords": [
     "deepseek",
@@ -32,6 +32,7 @@
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
+    "./client": { "default": "./lib/client.js" },
     "./proxy": { "default": "./lib/proxy.js" },
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
@@ -46,6 +47,10 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": ["@deepseek-ai/dsh-client-runtime"]
     }
   },
   "engines": {
